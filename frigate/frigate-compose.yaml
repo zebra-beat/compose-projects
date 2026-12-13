@@ -1,0 +1,67 @@
+services:
+
+  frigate:
+    container_name: frigate
+    privileged: true # this may not be necessary for all setups
+    network_mode: service:tailscale-frigate 
+    restart: unless-stopped
+    stop_grace_period: 15s # allow enough time to shut down the various services
+    image: ghcr.io/blakeblackshear/frigate:stable
+    shm_size: "512mb" # update for your cameras based on calculation above
+    devices: # AMD / Intel GPU, needs to be updated for your hardware
+      - /dev/dri/renderD128:/dev/dri/renderD128    
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /mnt/user/appdata/frigate/:/config:rw
+      - /mnt/user/frigate:/media/frigate:rw
+      - type: tmpfs # 0.5GB In-memory filesystem for recording segment storage
+        target: /tmp/cache
+        tmpfs:
+          size: 500000000
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+    environment:
+      - TZ=Australia/Sydney
+      - FRIGATE_RTSP_PASSWORD=${RTSP}
+      - PLUS_API_KEY=${F_PLUS}
+
+  tailscale-frigate:
+    image: tailscale/tailscale:latest
+    container_name: tailscale-frigate
+    hostname: frigate
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_SERVE_CONFIG=/config/serve.json
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    volumes:
+      - ts-frigate:/var/lib/tailscale
+      - ts-config:/config
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    restart: unless-stopped
+    ports:
+      - "8971:8971"
+      - "5000:5000" # Internal unauthenticated access. Expose carefully.
+      - "8554:8554" # RTSP feeds
+      - "8555:8555/tcp" # WebRTC over tcp
+      - "8555:8555/udp" # WebRTC over udp
+      - "1984:1984"
+    networks:
+      br0:
+        ipv4_address: 192.168.68.65
+volumes:
+ ts-frigate:
+ ts-config:
+ 
+networks:
+  br0:
+    external: true
