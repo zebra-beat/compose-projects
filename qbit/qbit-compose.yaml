@@ -1,0 +1,54 @@
+services:
+  tailscale-qbitt:
+    container_name: tailscale-qbitt
+    image: tailscale/tailscale:stable
+    restart: unless-stopped
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
+    dns:
+      - 9.9.9.9
+      - 149.112.112.112
+    environment:
+      - TZ=Australia/Sydney
+      - TS_HOSTNAME=tailscale-qbitt
+      - TS_STATE_DIR=/state
+      - TS_USERSPACE=false
+      - TS_AUTH_ONCE=true
+      - TS_AUTHKEY=${TS_AUTHKEY:-}
+      - TS_EXTRA_ARGS=--exit-node=us-sjc-wg-001.mullvad.ts.net --exit-node-allow-lan-access=true
+      - CA_TS_FALLBACK_DIR=/state
+    volumes:
+      - /mnt/user/appdata/tailscale-qbitt:/state:rw
+    networks:
+      br0:
+        mac_address: "b6:58:35:54:0f:75"
+        ipv4_address: "192.168.70.188"
+
+  qbittorrent:
+    container_name: qbittorrent
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    network_mode: service:tailscale-qbitt
+    depends_on:
+      - tailscale-qbitt
+    environment:
+      - TZ=Australia/Sydney
+      - PUID=99
+      - PGID=100
+      - UMASK=022
+      - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
+    volumes:
+      - /mnt/user/appdata/qbittorrent:/config:rw
+      - /mnt/user/downloads:/downloads:rw
+      - /mnt/user/appdata/qbittorrent/custom-cont-init.d:/custom-cont-init.d:ro
+
+networks:
+  br0:
+    external: true
