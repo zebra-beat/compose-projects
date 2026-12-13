@@ -1,0 +1,63 @@
+services:
+  jellyfin:
+    container_name: jellyfin
+    image: ghcr.io/jellyfin/jellyfin:latest
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      - TZ=Australia/Sydney
+      - HOST_OS=Unraid
+      - HOST_HOSTNAME=MiniPC
+      - HOST_CONTAINERNAME=jellyfin
+      - TCP_PORT_8096=8096
+      - TCP_PORT_8920=8920
+      - UDP_PORT_7359=7359
+      - UDP_PORT_1900=1900
+      - PUID=99
+      - PGID=100
+      - UMASK=022
+    labels:
+      - "net.unraid.docker.icon=https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/jellyfin-logo.png"
+    volumes:
+      - /mnt/user/media-files:/media-files:rw
+      - /mnt/ssd/appdata/jellyfin:/config:rw
+      - /mnt/ssd/jellyfin:/cache:rw
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    networks:
+      br0:
+        mac_address: "f6:4b:d9:9b:1f:e2"
+        ipv4_address: "192.168.68.3"
+
+  tailscale-jellyfin:
+    container_name: tailscale-jellyfin
+    image: tailscale/tailscale:latest
+    restart: unless-stopped
+    network_mode: service:jellyfin
+    depends_on:
+      - jellyfin
+    environment:
+      - TS_HOSTNAME=jellyfin
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - TS_SERVE_CONFIG=/var/lib/tailscale/jellyfin-serve.json
+      - TS_AUTH_KEY={TS_AUTHKEY}
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    volumes:
+      - /mnt/ssd/appdata/tailscale-jellyfin:/var/lib/tailscale:rw
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+
+networks:
+  br0:
+    external: true
