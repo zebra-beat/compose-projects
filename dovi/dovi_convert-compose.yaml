@@ -1,0 +1,21 @@
+services:
+  dovi_convert:
+    image: cryptochrome/dovi_convert:latest
+    container_name: dovi_convert
+    hostname: dovi-convert
+    environment:
+      - PUID=99                   # Your user ID (run 'id' to find)
+      - PGID=100                   # Your group ID
+      - TZ=Australia/Sydney                    # Your timezone
+      - TMUX_HISTORY_LIMIT=50000    # Number of lines to reserve for `tmux` buffer
+    volumes:
+      # Mount your media folder(s) here
+      - /mnt/user/media-files/movies:/data/movies
+      - /mnt/user/media-files/animated-movies:/data/animated-movies
+      - /mnt/user/media-files/tv:/data/tv
+      - /mnt/user/media-files/animation:/data/animation
+      - /mnt/user/media-files/anime:/data/anime
+      - /mnt/user/SSD-Net/cache:/cache  # Optional: fast temp storage
+    ports:
+      - 7681:7681
+    restart: unless-stopped
