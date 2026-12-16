@@ -2,7 +2,6 @@ services:
   bambuddy:
     container_name: bambuddy
     image: ghcr.io/maziggy/bambuddy:latest
-    network_mode: host
     restart: unless-stopped
     stop_grace_period: 30s
     depends_on:
@@ -15,6 +14,10 @@ services:
       - /mnt/user/appdata/bambuddy/data:/app/data:rw
       - /mnt/user/appdata/bambuddy/logs:/app/logs:rw
       - /mnt/user/appdata/bambuddy/virtual_printer:/app/data/virtual_printer:rw
+    networks:
+      br0:
+        ipv4_address: 192.168.68.9
+      bambuddy-ml:
 
   obico-ml-api:
     container_name: obico-ml-api
@@ -23,10 +26,6 @@ services:
       context: .
       dockerfile: Dockerfile.obico-intel
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:3333:3333"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     devices:
       - /dev/dri:/dev/dri
     environment:
@@ -45,3 +44,12 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    networks:
+      bambuddy-ml:
+
+networks:
+  br0:
+    external: true
+  bambuddy-ml:
+    driver: bridge
+    internal: true
