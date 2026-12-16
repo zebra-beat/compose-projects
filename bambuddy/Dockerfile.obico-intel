@@ -1,0 +1,52 @@
+FROM python:3.12-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install base tools + Intel compute-runtime 26.14.37833.4 (Production Battlemage / Arc B570 support, matching Frigate)
+RUN apt-get update \
+    && apt-get install --no-install-recommends --assume-yes \
+        ca-certificates curl git patchelf wget \
+        libgomp1 libglib2.0-0 ocl-icd-libopencl1 libze1 \
+    && mkdir -p /tmp/neo \
+    && curl -fsSL -o /tmp/neo/intel-igc-core-2.deb \
+        https://github.com/intel/intel-graphics-compiler/releases/download/v2.32.7/intel-igc-core-2_2.32.7+21184_amd64.deb \
+    && curl -fsSL -o /tmp/neo/intel-igc-opencl-2.deb \
+        https://github.com/intel/intel-graphics-compiler/releases/download/v2.32.7/intel-igc-opencl-2_2.32.7+21184_amd64.deb \
+    && curl -fsSL -o /tmp/neo/libigdgmm12.deb \
+        https://github.com/intel/compute-runtime/releases/download/26.14.37833.4/libigdgmm12_22.9.0_amd64.deb \
+    && curl -fsSL -o /tmp/neo/intel-opencl-icd.deb \
+        https://github.com/intel/compute-runtime/releases/download/26.14.37833.4/intel-opencl-icd_26.14.37833.4-0_amd64.deb \
+    && curl -fsSL -o /tmp/neo/libze-intel-gpu1.deb \
+        https://github.com/intel/compute-runtime/releases/download/26.14.37833.4/libze-intel-gpu1_26.14.37833.4-0_amd64.deb \
+    && apt-get install --no-install-recommends --assume-yes /tmp/neo/*.deb \
+    && rm -rf /tmp/neo /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Fetch Obico ml_api source (release branch)
+RUN git clone --depth 1 --branch release --filter=blob:none --sparse \
+        https://github.com/TheSpaghettiDetective/obico-server.git /tmp/obico \
+    && git -C /tmp/obico sparse-checkout set ml_api \
+    && cp -a /tmp/obico/ml_api/. /app/ \
+    && rm -rf /tmp/obico \
+    && cp /app/scripts/fetch_verified.sh /usr/local/bin/fetch_verified \
+    && chmod +x /usr/local/bin/fetch_verified
+
+# Install OpenVINO ONNX Runtime + Python dependencies and clear execstack on .so files
+RUN python3 -m pip install --no-cache-dir --upgrade pip \
+    && python3 -m pip install --no-cache-dir \
+        onnxruntime-openvino==1.24.1 \
+        opencv-python-headless==4.12.0.88 \
+    && find /usr/local/lib/python3.12/site-packages/onnxruntime \
+        -type f -name '*.so*' -exec patchelf --clear-execstack {} + \
+    && python3 -m pip install --no-cache-dir --requirement requirements.txt
+
+# Download verified ONNX model weights
+RUN mkdir -p /model_cache/ml_api/onnx \
+    && fetch_verified "$(tr -d '\r' < model/model-weights.onnx.url)" \
+        /model_cache/ml_api/onnx/model-weights.onnx 50000000 \
+        "$(tr -d '\r' < model/model-weights.onnx.sha256)"
+
+EXPOSE 3333
+
+CMD ["gunicorn", "--bind", "0.0.0.0:3333", "--workers", "1", "--timeout", "120", "wsgi"]

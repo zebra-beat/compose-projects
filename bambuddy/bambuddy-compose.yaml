@@ -20,8 +20,8 @@ services:
     container_name: obico-ml-api
     image: obico-ml-api-intel:local
     build:
-      context: https://github.com/TheSpaghettiDetective/obico-server.git#release:ml_api
-      dockerfile: Dockerfile.intel
+      context: .
+      dockerfile: Dockerfile.obico-intel
     restart: unless-stopped
     ports:
       - "127.0.0.1:3333:3333"
