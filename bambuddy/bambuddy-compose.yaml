@@ -1,0 +1,47 @@
+services:
+  bambuddy:
+    container_name: bambuddy
+    image: ghcr.io/maziggy/bambuddy:latest
+    network_mode: host
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      obico-ml-api:
+        condition: service_started
+    environment:
+      TZ: Australia/Sydney
+      PORT: "8000"
+    volumes:
+      - /mnt/user/appdata/bambuddy/data:/app/data:rw
+      - /mnt/user/appdata/bambuddy/logs:/app/logs:rw
+      - /mnt/user/appdata/bambuddy/virtual_printer:/app/data/virtual_printer:rw
+
+  obico-ml-api:
+    container_name: obico-ml-api
+    image: obico-ml-api-intel:local
+    build:
+      context: https://github.com/TheSpaghettiDetective/obico-server.git#release:ml_api
+      dockerfile: Dockerfile.intel
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3333:3333"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      DEBUG: "False"
+      FLASK_APP: "server.py"
+      ML_API_GPU_PROVIDER: OpenVINOExecutionProvider
+      ML_API_OPENVINO_DEVICE: GPU
+      ML_API_TOKEN: "${ML_API_TOKEN}"
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3333/hc/"]
+      start_period: 140s
+      interval: 30s
+      timeout: 10s
+      retries: 3
