@@ -33,7 +33,7 @@ services:
       DEBUG: "False"
       FLASK_APP: "server.py"
       ML_API_GPU_PROVIDER: OpenVINOExecutionProvider
-      ML_API_OPENVINO_DEVICE: GPU
+      ML_API_OPENVINO_DEVICE: GPU_FP32  # FP32 avoids Battlemage/Arc B570 FP16 CCS engine reset
       ML_API_TOKEN: "${ML_API_TOKEN}"
     deploy:
       resources:
