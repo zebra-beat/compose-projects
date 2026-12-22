@@ -53,7 +53,9 @@ services:
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
     container_name: prowlarr
-    network_mode: service:tailscale-qbitt    
+    network_mode: service:tailscale-qbitt
+    depends_on:
+    - tailscale-qbitt 
     environment:
       - PUID=99
       - PGID=100
@@ -61,6 +63,8 @@ services:
     volumes:
       - /mnt/user/appdata/prowlarr:/config
     restart: unless-stopped
+    prowlarr:
+
 
 networks:
   br0:
