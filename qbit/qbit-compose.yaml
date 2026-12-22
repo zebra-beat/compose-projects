@@ -55,7 +55,7 @@ services:
     container_name: prowlarr
     network_mode: service:tailscale-qbitt
     depends_on:
-    - tailscale-qbitt 
+      - tailscale-qbitt
     environment:
       - PUID=99
       - PGID=100
@@ -63,8 +63,6 @@ services:
     volumes:
       - /mnt/user/appdata/prowlarr:/config
     restart: unless-stopped
-    prowlarr:
-
 
 networks:
   br0:
