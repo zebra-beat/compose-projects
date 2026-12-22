@@ -47,6 +47,7 @@ services:
     volumes:
       - /mnt/user/appdata/qbittorrent:/config:rw
       - /mnt/user/downloads:/downloads:rw
+      - /mnt/user/ROMs:/ROMs:rw
       - /mnt/user/appdata/qbittorrent/custom-cont-init.d:/custom-cont-init.d:ro
 
 networks:
