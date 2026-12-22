@@ -64,6 +64,17 @@ services:
       - /mnt/user/appdata/prowlarr:/config
     restart: unless-stopped
 
+  byparr:
+    container_name: byparr
+    image: ghcr.io/thephaseless/byparr:latest
+    restart: unless-stopped
+    network_mode: service:tailscale-qbitt
+    depends_on:
+      - tailscale-qbitt
+    shm_size: 2gb
+    environment:
+      - TZ=Australia/Sydney
+
 networks:
   br0:
     external: true
