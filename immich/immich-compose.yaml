@@ -3,6 +3,8 @@ services:
     container_name: immich_server
     image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4}
     restart: unless-stopped
+    labels:
+      net.unraid.docker.icon: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/immich.png"
     devices:
       - /dev/dri:/dev/dri
     depends_on:
@@ -35,6 +37,8 @@ services:
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v4}-openvino
     restart: unless-stopped
+    labels:
+      net.unraid.docker.icon: "https://raw.githubusercontent.com/zebra-beat/compose-projects/main/immich/icons/immich-ml.png"
     devices:
       - /dev/dri:/dev/dri
     healthcheck:
@@ -54,6 +58,8 @@ services:
     container_name: immich_redis
     image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
     restart: unless-stopped
+    labels:
+      net.unraid.docker.icon: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/redis.png"
     deploy:
       resources:
         limits:
@@ -67,6 +73,8 @@ services:
     container_name: immich_postgres
     image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
     restart: unless-stopped
+    labels:
+      net.unraid.docker.icon: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/postgres.png"
     shm_size: 128mb
     healthcheck:
       disable: false
