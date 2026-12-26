@@ -49,6 +49,9 @@ services:
       - /mnt/user/downloads:/downloads:rw
       - /mnt/user/ROMs:/ROMs:rw
       - /mnt/user/appdata/qbittorrent/custom-cont-init.d:/custom-cont-init.d:ro
+      - /mnt/user/downloads-in-progress/:/downloads-in-progress:rw
+      - /mnt/user/downloads-complete:/downloads-complete:rw
+      
 
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
