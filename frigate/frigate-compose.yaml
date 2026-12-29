@@ -2,7 +2,6 @@ services:
 
   frigate:
     container_name: frigate
-    privileged: true # this may not be necessary for all setups
     network_mode: service:tailscale-frigate 
     restart: unless-stopped
     stop_grace_period: 15s # allow enough time to shut down the various services
