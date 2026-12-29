@@ -29,8 +29,8 @@ services:
       - /mnt/smr_drives/iCloud-Local/iCloud:/external/icloud:ro
       - /etc/localtime:/etc/localtime:ro
     networks:
-      br0:
-        ipv4_address: 192.168.68.13
+      br1:
+        ipv4_address: 192.168.100.13
       immich-net: {}
 
   immich-machine-learning:
@@ -96,7 +96,7 @@ services:
       - immich-net
 
 networks:
-  br0:
+  br1:
     external: true
   immich-net:
     driver: bridge
