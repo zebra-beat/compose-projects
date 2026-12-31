@@ -1,8 +1,8 @@
 services:
   local-llm:
     container_name: local-llm
-    # Swap to ghcr.io/ggml-org/llama.cpp:server-vulkan if you want to compare Vulkan vs Intel SYCL
-    image: "${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-intel}"
+    # Mesa Vulkan (ANV) avoids Intel SYCL/Level Zero stalls on Battlemage B570 alongside OpenVINO
+    image: "${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-vulkan}"
     restart: unless-stopped
     stop_grace_period: 30s
     labels:
