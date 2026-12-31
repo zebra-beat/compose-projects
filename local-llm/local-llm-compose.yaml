@@ -1,0 +1,57 @@
+services:
+  local-llm:
+    container_name: local-llm
+    # Swap to ghcr.io/ggml-org/llama.cpp:server-vulkan if you want to compare Vulkan vs Intel SYCL
+    image: "${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server-intel}"
+    restart: unless-stopped
+    stop_grace_period: 30s
+    labels:
+      net.unraid.docker.icon: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/ollama.png"
+    devices:
+      - /dev/dri:/dev/dri
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+    environment:
+      TZ: Australia/Sydney
+      ZES_ENABLE_SYSMAN: "1"
+    volumes:
+      - /mnt/ssd/appdata/local-llm/models:/models:ro
+    command:
+      - -m
+      - /models/gemma-4-E4B-it-Q4_K_M.gguf
+      - --mmproj
+      - /models/mmproj-F16.gguf
+      - --alias
+      - gemma-4-e4b
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "4096"
+      - --parallel
+      - "1"
+      - --n-gpu-layers
+      - "99"
+      - --flash-attn
+      - "on"
+      - --cache-type-k
+      - q8_0
+      - --cache-type-v
+      - q8_0
+      - --jinja
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/health || exit 1"]
+      start_period: 90s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      br0:
+        ipv4_address: 192.168.68.14
+
+networks:
+  br0:
+    external: true
