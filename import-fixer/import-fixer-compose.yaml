@@ -8,6 +8,7 @@ services:
       - "192.168.70.156:9876:9876"
     volumes:
       - /mnt/disk1/downloads:/downloads:rw
+      - /mnt/ssd/downloads-complete:/downloads-complete:rw
       - /mnt/disk1/media-files:/media-files:rw
       - /mnt/ssd/.arr_import_scratch:/scratch:rw
       - /mnt/user/appdata/arr-import-fixer:/app:ro
