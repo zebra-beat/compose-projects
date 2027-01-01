@@ -4,11 +4,14 @@ services:
     image: cryptochrome/dovi_convert:latest
     restart: unless-stopped
     entrypoint: ["python3", "-u", "/fixer/arr-import-server.py"]
+    environment:
+      - TZ=${TZ:-Australia/Sydney}
+      - AUTO_DOVI_CONVERT=${AUTO_DOVI_CONVERT:-1}
     ports:
-      - "192.168.70.156:9876:9876"
+      - "${FIXER_BIND_IP:-192.168.70.156}:${FIXER_PORT:-9876}:9876"
     volumes:
-      - /mnt/disk1/downloads:/downloads:rw
-      - /mnt/ssd/downloads-complete:/downloads-complete:rw
-      - /mnt/disk1/media-files:/media-files:rw
-      - /mnt/ssd/.arr_import_scratch:/scratch:rw
-      - /mnt/user/appdata/arr-import-fixer:/fixer:ro
+      - ${DOWNLOADS_PATH:-/mnt/disk1/downloads}:/downloads:rw
+      - ${DOWNLOADS_COMPLETE_PATH:-/mnt/ssd/downloads-complete}:/downloads-complete:rw
+      - ${MEDIA_FILES_PATH:-/mnt/disk1/media-files}:/media-files:rw
+      - ${SCRATCH_PATH:-/mnt/ssd/.arr_import_scratch}:/scratch:rw
+      - ./:/fixer:ro

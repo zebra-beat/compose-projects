@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Media Track Fixer</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1f2630;
+    --surface-3: #28313e;
+    --border: #303946;
+    --text: #e6edf3;
+    --text-dim: #919ca8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.14);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.16);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.16);
+    --blue-bg: rgba(59, 130, 246, 0.16);
+    --radius: 8px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ── Top Navbar ── */
+  .navbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .brand-title {
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.15;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  .nav-status {
+    flex: 1;
+    min-width: 180px;
+    display: flex;
+    justify-content: center;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    max-width: 100%;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+  .status-pill.busy .status-dot {
+    background: var(--amber);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  .mini-bar {
+    width: 72px;
+    height: 6px;
+    background: var(--surface-3);
+    border-radius: 999px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .mini-bar > div {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.25s ease;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .tab-btn {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid transparent;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab-btn:hover { background: var(--surface-2); color: var(--text); }
+  .tab-btn.active {
+    background: var(--blue-bg);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.35);
+  }
+  .tab-count {
+    font-size: 11px;
+    background: var(--surface-3);
+    color: var(--text);
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-family: var(--mono);
+  }
+
+  /* ── Main Content ── */
+  .main {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .view { display: none; flex: 1; overflow: hidden; }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* ── Library Split View ── */
+  .library-split {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+  .browser-pane {
+    flex: 1;
+    min-width: 340px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+  .inspector-pane {
+    width: 56%;
+    min-width: 480px;
+    max-width: 960px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .inspector-pane.hidden { display: none; }
+
+  .toolbar {
+    padding: 10px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .chips {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: #4b5563; }
+  .chip.active {
+    background: var(--blue-bg);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.45);
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-dim);
+    flex: 1;
+    min-width: 140px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .breadcrumb a {
+    color: #93c5fd;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  input[type="text"], input[type="search"], select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-family: var(--font);
+    outline: none;
+  }
+  input[type="text"]:focus, input[type="search"]:focus, select:focus {
+    border-color: var(--accent);
+  }
+  .search-input { width: 220px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 550;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-3); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-success {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #fff;
+  }
+  .btn-success:hover:not(:disabled) { background: #15803d; }
+  .btn-danger {
+    background: var(--red-bg);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+  .btn-sm { padding: 3px 7px; font-size: 11px; }
+  .btn-icon { padding: 2px 5px; font-size: 11px; min-width: 24px; justify-content: center; }
+
+  /* ── File Table ── */
+  .table-scroll {
+    flex: 1;
+    overflow: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    color: var(--text-dim);
+    text-align: left;
+    font-weight: 600;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    z-index: 2;
+    white-space: nowrap;
+  }
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(48, 57, 70, 0.55);
+    vertical-align: middle;
+  }
+  tr.item-row { cursor: pointer; }
+  tr.item-row:hover { background: var(--surface-2); }
+  tr.item-row.selected { background: var(--blue-bg); }
+  .name-cell {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    word-break: break-word;
+  }
+  .sub-path {
+    display: block;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-clean { background: var(--green-bg); color: #86efac; }
+  .badge-warn { background: var(--amber-bg); color: #fcd34d; }
+  .badge-err { background: var(--red-bg); color: #fca5a5; }
+  .badge-info { background: var(--blue-bg); color: #93c5fd; }
+  .badge-dim { background: var(--surface-3); color: var(--text-dim); }
+  .badge-purple { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+  .badge-cyan { background: rgba(6, 182, 212, 0.18); color: #67e8f9; }
+  .dovi-card {
+    margin: 0 0 12px 0;
+    padding: 10px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dovi-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dovi-meta-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .dovi-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .badge-stack {
+    display: inline-flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* ── Inspector ── */
+  .insp-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    flex-shrink: 0;
+  }
+  .insp-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .insp-filename {
+    font-size: 14px;
+    font-weight: 650;
+    word-break: break-word;
+  }
+  .insp-meta {
+    margin-top: 4px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+  .diag-banner {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .diag-clean { background: var(--green-bg); color: #86efac; border: 1px solid rgba(34,197,94,0.28); }
+  .diag-warn { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+  .diag-err { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+
+  .insp-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .audition-bar {
+    padding: 8px 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .audition-bar audio {
+    height: 28px;
+    flex: 1;
+    min-width: 180px;
+    max-width: 300px;
+  }
+  .ts-input {
+    width: 62px;
+    font-family: var(--mono);
+    text-align: center;
+  }
+
+  .insp-body {
+    flex: 1;
+    overflow: auto;
+    padding: 10px 14px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-weight: 650;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-head span.hint { color: var(--text-dim); font-weight: 400; font-size: 11px; }
+
+  .track-table { margin-bottom: 14px; }
+  .track-table td, .track-table th { padding: 5px 5px; }
+  .track-table tr.dropped td { opacity: 0.42; text-decoration: line-through; }
+  .track-table input[type="text"] { width: 100%; min-width: 110px; padding: 3px 6px; }
+  .track-table select { width: 105px; padding: 3px 4px; }
+  .track-info {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .track-info strong { color: var(--text); }
+  .row-controls {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+  }
+  .chk-center { text-align: center; }
+
+  .insp-footer {
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  /* ── Jobs View ── */
+  .jobs-container, .logs-container {
+    flex: 1;
+    overflow: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .card h3 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .progress-track {
+    width: 100%;
+    height: 10px;
+    background: var(--surface-3);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #06b6d4);
+    transition: width 0.25s ease;
+  }
+
+  /* ── Logs View ── */
+  .log-box {
+    flex: 1;
+    background: #0a0e14;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-all;
+    overflow: auto;
+    color: #c9d1d9;
+  }
+
+  /* ── Persistent Active Job Footer Banner ── */
+  .job-banner {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 18px;
+    background: #132033;
+    border-top: 1px solid rgba(59, 130, 246, 0.45);
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .job-banner.show { display: flex; }
+  .job-banner .progress-track {
+    flex: 0 0 180px;
+    margin: 0;
+    height: 8px;
+  }
+  .job-banner .banner-text {
+    flex: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .empty {
+    padding: 28px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .toast {
+    position: fixed;
+    bottom: 52px;
+    right: 20px;
+    background: var(--surface-3);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    z-index: 99;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.error { border-color: var(--red); background: #2c1518; color: #fecaca; }
+
+  @media (max-width: 1080px) {
+    .library-split { flex-direction: column; }
+    .browser-pane { border-right: none; border-bottom: 1px solid var(--border); max-height: 45vh; }
+    .inspector-pane { width: 100%; min-width: 0; max-width: none; flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Nav -->
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-icon">♫</div>
+      <div>
+        <div class="brand-title">Media Track Fixer</div>
+        <div class="brand-sub" id="brandHost">192.168.70.156:9876</div>
+      </div>
+    </div>
+
+    <div class="nav-status">
+      <div id="statusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="statusText">Idle</span>
+        <div id="statusMiniBar" class="mini-bar" style="display:none"><div id="statusMiniFill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="library" onclick="switchTab('library')">Library</button>
+      <button class="tab-btn" data-tab="jobs" onclick="switchTab('jobs')">Jobs <span id="jobsCount" class="tab-count">0</span></button>
+      <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">Logs</button>
+    </nav>
+  </header>
+
+  <main class="main">
+    <!-- ── LIBRARY VIEW ── -->
+    <section id="view-library" class="view active">
+      <div class="library-split">
+        <!-- Left: Browser Pane -->
+        <div class="browser-pane">
+          <div class="toolbar">
+            <div class="toolbar-row">
+              <div id="rootChips" class="chips"></div>
+              <input id="searchInput" class="search-input" type="search" placeholder="Search files recursively..." oninput="onSearchInput()">
+            </div>
+            <div class="toolbar-row">
+              <div id="breadcrumb" class="breadcrumb"></div>
+            </div>
+            <div class="toolbar-row">
+              <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--text-dim);">
+                <input id="selectAllChk" type="checkbox" onchange="toggleSelectAll(this.checked)"> All
+              </label>
+              <button class="btn" id="scanBtn" onclick="scanCurrentFolder()">🔍 Scan Folder</button>
+              <select id="nativeLangSel" title="Target native audio language">
+                <option value="eng">eng (English)</option>
+                <option value="jpn">jpn (Japanese)</option>
+                <option value="kor">kor (Korean)</option>
+                <option value="spa">spa (Spanish)</option>
+                <option value="fre">fre (French)</option>
+                <option value="ger">ger (German)</option>
+                <option value="ita">ita (Italian)</option>
+                <option value="chi">chi (Chinese)</option>
+                <option value="rus">rus (Russian)</option>
+                <option value="hin">hin (Hindi)</option>
+                <option value="por">por (Portuguese)</option>
+                <option value="dut">dut (Dutch)</option>
+                <option value="pol">pol (Polish)</option>
+                <option value="cze">cze (Czech)</option>
+              </select>
+              <select id="doviModeSel" title="Dolby Vision auto-fix policy">
+                <option value="auto">DoVi: P7→P8.1 (Safe MEL/Simple)</option>
+                <option value="mel_only">DoVi: MEL Only</option>
+                <option value="force_p81">DoVi: Force All P7→P8.1</option>
+                <option value="off">DoVi: Off (Tracks/MKV Only)</option>
+              </select>
+              <select id="filterSel" title="Filter scanned results" onchange="renderBrowseTable(false)">
+                <option value="all">Filter: All</option>
+                <option value="needs_fix">Needs Any Fix</option>
+                <option value="dovi_p7">DoVi P7 Candidates</option>
+                <option value="dovi_complex">DoVi Complex FEL</option>
+                <option value="non_mkv">Non-MKV</option>
+              </select>
+              <button class="btn btn-primary" id="autoFixSelBtn" disabled onclick="autoFixSelected()">⚡ Auto-Fix Selected (<span id="selCount">0</span>)</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:28px;"></th>
+                  <th>Name</th>
+                  <th style="width:74px;">Size</th>
+                  <th style="width:190px;">Status / HDR</th>
+                </tr>
+              </thead>
+              <tbody id="browseBody">
+                <tr><td colspan="4" class="empty">Loading media library...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right: Track Inspector & Manual Editor -->
+        <aside id="inspectorPane" class="inspector-pane hidden">
+          <div class="insp-header">
+            <div class="insp-title-row">
+              <div>
+                <div id="inspFilename" class="insp-filename">—</div>
+                <div id="inspMeta" class="insp-meta"></div>
+              </div>
+              <button class="btn btn-sm" onclick="closeInspector()">✕</button>
+            </div>
+            <div id="inspHint" style="display:none;margin-top:6px;font-size:11px;color:#93c5fd;"></div>
+            <div id="inspDiag" class="diag-banner diag-clean"></div>
+            <div class="insp-actions">
+              <button class="btn btn-primary btn-sm" onclick="autoFixCurrentFile()">⚡ Auto-Fix File</button>
+              <button class="btn btn-sm" onclick="autoSortEditorAudio()">⇅ Auto-Sort Audio (Best Native #1)</button>
+              <button class="btn btn-sm" onclick="clearAllSubFlags()">Clear All Sub Defaults/Forced</button>
+            </div>
+          </div>
+
+          <!-- Audio Audition Bar -->
+          <div class="audition-bar">
+            <span style="color:var(--text-dim);font-size:11px;">Sample @</span>
+            <button class="btn btn-sm" onclick="setSampleTs('01:30')">01:30</button>
+            <button class="btn btn-sm" onclick="setSampleTs('03:00')">03:00</button>
+            <button class="btn btn-sm" onclick="setSampleTs('06:30')">06:30</button>
+            <button class="btn btn-sm" onclick="setSampleTs('15:00')">15:00</button>
+            <button class="btn btn-sm" onclick="setSampleTs('30:00')">30:00</button>
+            <input id="sampleTsInput" class="ts-input" type="text" value="01:30" title="MM:SS or HH:MM:SS">
+            <audio id="samplePlayer" controls preload="none"></audio>
+            <span id="sampleLabel" style="font-size:11px;color:var(--text-dim);"></span>
+          </div>
+
+          <div class="insp-body">
+            <!-- Video & Dolby Vision Card -->
+            <div id="doviCard" class="dovi-card">
+              <div class="dovi-card-top">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:12px;">Video &amp; Dolby Vision</strong>
+                  <span id="doviHdrBadge" class="badge badge-dim">—</span>
+                  <span id="doviDeepBadge" class="badge badge-cyan" style="display:none;">✓ Deep Inspected</span>
+                  <span id="doviBackupBadge" class="badge badge-info" style="display:none;">.dovi EL Backup</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-sm" id="btnDoviInspect" style="display:none;" onclick="runDoviJob('dovi_inspect')">🔬 Deep RPU Inspect</button>
+                  <button class="btn btn-sm" id="btnDoviBackup" style="display:none;" onclick="runDoviJob('dovi_backup')">💾 Create .dovi EL Backup</button>
+                  <button class="btn btn-sm btn-danger" id="btnDoviRestore" style="display:none;" onclick="confirmDoviRestore()">↺ Restore Profile 7 (.dovi)</button>
+                </div>
+              </div>
+              <div id="doviMetaRow" class="dovi-meta-row"></div>
+              <div id="doviReason" style="font-size:11.5px;color:var(--text-dim);"></div>
+              <div class="dovi-controls">
+                <label style="font-size:11.5px;color:var(--text-dim);">Custom Video Action:</label>
+                <select id="customDoviAction" onchange="onCustomDoviChange()">
+                  <option value="keep">Keep Video Stream As-Is</option>
+                  <option value="p81">Convert DV Profile 7 → Profile 8.1</option>
+                  <option value="hdr10">Strip DV Profile 7 → Pure HDR10</option>
+                </select>
+                <label id="customElBackupWrap" style="display:none;align-items:center;gap:4px;font-size:11.5px;color:var(--text-dim);cursor:pointer;">
+                  <input type="checkbox" id="customElBackup"> Save .dovi EL backup before converting
+                </label>
+              </div>
+              <div id="doviWarnText" style="display:none;font-size:11.5px;color:#fcd34d;"></div>
+            </div>
+
+            <div class="section-head">
+              <div>Audio Tracks (<span id="audioCount">0</span>)</div>
+              <span class="hint">Top row becomes Track #1 • All original sample indices preserved</span>
+            </div>
+            <table class="track-table">
+              <thead>
+                <tr>
+                  <th style="width:94px;">Order</th>
+                  <th class="chk-center" style="width:36px;">Keep</th>
+                  <th style="width:155px;">Stream</th>
+                  <th style="width:52px;">Sample</th>
+                  <th style="width:110px;">Language</th>
+                  <th>Track Name</th>
+                  <th class="chk-center" style="width:34px;" title="Default">Def</th>
+                  <th class="chk-center" style="width:34px;" title="Forced">Frc</th>
+                  <th class="chk-center" style="width:38px;" title="Commentary">Com</th>
+                </tr>
+              </thead>
+              <tbody id="audioTracksBody"></tbody>
+            </table>
+
+            <div class="section-head" onclick="toggleSubs()">
+              <div><span id="subsToggleIcon">▸</span> Subtitles (<span id="subCount">0</span> tracks)</div>
+              <span class="hint">Click to expand/collapse</span>
+            </div>
+            <div id="subsSection" style="display:none">
+              <table class="track-table">
+                <thead>
+                  <tr>
+                    <th style="width:66px;">Order</th>
+                    <th class="chk-center" style="width:36px;">Keep</th>
+                    <th style="width:130px;">Stream</th>
+                    <th style="width:110px;">Language</th>
+                    <th>Track Name</th>
+                    <th class="chk-center" style="width:34px;" title="Default">Def</th>
+                    <th class="chk-center" style="width:34px;" title="Forced">Frc</th>
+                  </tr>
+                </thead>
+                <tbody id="subTracksBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="insp-footer">
+            <div id="saveModeBadge" class="badge badge-info">Instant In-Place Edit (&lt;1s via mkvpropedit)</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="btn" onclick="reloadInspector()">↺ Revert</button>
+              <button class="btn btn-success" id="applyBtn" onclick="applyCustomChanges()">💾 Apply Custom Changes</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ── JOBS VIEW ── -->
+    <section id="view-jobs" class="view">
+      <div class="jobs-container">
+        <div class="card">
+          <h3>Active Job</h3>
+          <div id="activeJobBox" class="empty" style="padding:12px;">No active job running.</div>
+        </div>
+        <div class="card">
+          <h3>Pending Queue (<span id="pendingCount">0</span>)</h3>
+          <div id="pendingJobsBox" class="empty" style="padding:12px;">Queue is empty.</div>
+        </div>
+        <div class="card">
+          <h3>Recent History</h3>
+          <div id="historyJobsBox" class="empty" style="padding:12px;">No completed jobs yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── LOGS VIEW ── -->
+    <section id="view-logs" class="view">
+      <div class="logs-container">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="font-size:12px;color:var(--text-dim);">Showing last 150 lines of <code id="logPathLabel">arr-import-fix-tracks.log</code></div>
+          <button class="btn" onclick="loadLogs()">↻ Refresh Logs</button>
+        </div>
+        <div id="logBox" class="log-box">Loading logs...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Persistent Active Job Banner -->
+  <div id="jobBanner" class="job-banner">
+    <span class="badge badge-info" id="bannerBadge">WORKING</span>
+    <span class="banner-text" id="bannerText"></span>
+    <div class="progress-track"><div id="bannerBar" class="progress-fill" style="width:0%"></div></div>
+    <span id="bannerPct" style="font-family:var(--mono);width:36px;text-align:right;">0%</span>
+    <button class="btn btn-sm" onclick="switchTab('jobs')">View Jobs</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const LANG_OPTIONS = [
+  ["eng", "eng - English"],
+  ["jpn", "jpn - Japanese"],
+  ["kor", "kor - Korean"],
+  ["spa", "spa - Spanish"],
+  ["fre", "fre - French"],
+  ["ger", "ger - German"],
+  ["ita", "ita - Italian"],
+  ["por", "por - Portuguese"],
+  ["rus", "rus - Russian"],
+  ["chi", "chi - Chinese"],
+  ["pol", "pol - Polish"],
+  ["cze", "cze - Czech"],
+  ["dut", "dut - Dutch"],
+  ["ukr", "ukr - Ukrainian"],
+  ["tur", "tur - Turkish"],
+  ["swe", "swe - Swedish"],
+  ["nor", "nor - Norwegian"],
+  ["dan", "dan - Danish"],
+  ["fin", "fin - Finnish"],
+  ["ara", "ara - Arabic"],
+  ["hin", "hin - Hindi"],
+  ["tha", "tha - Thai"],
+  ["vie", "vie - Vietnamese"],
+  ["und", "und - Undefined"],
+];
+
+const state = {
+  currentPath: "",
+  roots: [],
+  entries: [],
+  selectedPaths: new Set(),
+  scanResults: {},
+  inspected: null,
+  origAudioOrder: [],
+  origSubOrder: [],
+  editAudio: [],
+  editSubs: [],
+  subsExpanded: false,
+  searchTimer: null,
+  pollTimer: null,
+  lastActiveJobId: null,
+  lastActiveJobPath: null,
+  lastJobsData: null,
+  activeTab: "library",
+};
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function fmtSize(bytes) {
+  if (!bytes || bytes <= 0) return "—";
+  const gib = bytes / (1024 ** 3);
+  if (gib >= 1) return gib.toFixed(gib >= 10 ? 1 : 2) + " GiB";
+  const mib = bytes / (1024 ** 2);
+  if (mib >= 1) return mib.toFixed(1) + " MiB";
+  return Math.max(1, Math.round(bytes / 1024)) + " KiB";
+}
+
+function fmtDur(sec) {
+  if (!sec || sec <= 0) return "—";
+  const total = Math.round(sec);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s`;
+  return `${m}m ${String(s).padStart(2,"0")}s`;
+}
+
+function parseTsToSeconds(str) {
+  const s = String(str || "01:30").trim();
+  const parts = s.split(":").map(x => parseInt(x, 10));
+  if (parts.some(n => Number.isNaN(n) || n < 0)) return 90;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0] || 90;
+}
+
+function showToast(msg, isError = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isError ? " error" : "");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = "toast"; }, 3500);
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${tab}`));
+  if (tab === "logs") loadLogs();
+  if (tab === "jobs") pollJobs();
+}
+
+function codecTier(codec) {
+  const c = String(codec || "").toLowerCase();
+  if (c.includes("truehd") || c.includes("mlp")) return 5;
+  if (c.includes("dts-hd master") || c.includes("pcm") || c.includes("flac")) return 4;
+  if (c.includes("dts-hd") || c.includes("e-ac-3") || c.includes("eac3") || c.includes("dts")) return 3;
+  if (c.includes("ac-3") || c.includes("ac3")) return 2;
+  if (c.includes("aac") || c.includes("opus")) return 1;
+  return 0;
+}
+
+function isSecondary(t) {
+  if (t.commentary || t.visual_impaired) return true;
+  const n = String(t.name || "").toLowerCase();
+  return ["commentary", "director", "audio description", "visual"].some(w => n.includes(w));
+}
+
+function canonLang(l) {
+  const s = String(l || "").trim().toLowerCase();
+  const map = {
+    en: "eng", "en-us": "eng", "en-gb": "eng", english: "eng",
+    ja: "jpn", japanese: "jpn", ko: "kor", korean: "kor",
+    es: "spa", spanish: "spa", fr: "fre", fra: "fre", french: "fre",
+    de: "ger", deu: "ger", german: "ger", nl: "dut", nld: "dut", dutch: "dut",
+    it: "ita", italian: "ita", pt: "por", portuguese: "por",
+    ru: "rus", russian: "rus", zh: "chi", zho: "chi", chinese: "chi",
+    pl: "pol", polish: "pol", cs: "cze", ces: "cze", czech: "cze",
+    hi: "hin", hindi: "hin",
+  };
+  return map[s] || map[s.split("-")[0]] || s;
+}
+
+/* ── Browse & Search ── */
+async function loadBrowse(path = state.currentPath, keepSearch = false) {
+  state.currentPath = path || "";
+  if (!keepSearch) {
+    const si = document.getElementById("searchInput");
+    if (si.value && path !== state.currentPath) si.value = "";
+  }
+  const q = document.getElementById("searchInput").value.trim();
+
+  // Auto-default native language to jpn when entering anime
+  const langSel = document.getElementById("nativeLangSel");
+  if (state.currentPath === "anime" || state.currentPath.startsWith("anime/")) {
+    langSel.value = "jpn";
+  } else if (state.currentPath && !keepSearch) {
+    langSel.value = "eng";
+  }
+
+  try {
+    const url = `/api/browse?path=${encodeURIComponent(state.currentPath)}&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    state.roots = data.roots || [];
+    state.entries = data.entries || [];
+    state.selectedPaths.clear();
+    document.getElementById("selectAllChk").checked = false;
+    renderRootChips();
+    renderBreadcrumb();
+    renderBrowseTable(data.truncated);
+    updateSelectionUI();
+  } catch (e) {
+    showToast("Failed to browse: " + e.message, true);
+  }
+}
+
+function renderRootChips() {
+  const el = document.getElementById("rootChips");
+  const top = state.currentPath.split("/")[0] || "";
+  let html = `<button class="chip ${top === "" ? "active" : ""}" onclick="navigateTo('')">All</button>`;
+  for (const r of state.roots) {
+    html += `<button class="chip ${top === r ? "active" : ""}" onclick="navigateTo('${esc(r)}')">${esc(r)}</button>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderBreadcrumb() {
+  const el = document.getElementById("breadcrumb");
+  const parts = state.currentPath ? state.currentPath.split("/").filter(Boolean) : [];
+  let html = `<a onclick="navigateTo('')">/media-files</a>`;
+  let acc = "";
+  for (const p of parts) {
+    acc = acc ? `${acc}/${p}` : p;
+    html += ` <span>/</span> <a onclick="navigateTo('${esc(acc)}')">${esc(p)}</a>`;
+  }
+  el.innerHTML = html;
+}
+
+function navigateTo(relPath) {
+  document.getElementById("searchInput").value = "";
+  loadBrowse(relPath, false);
+}
+
+function onSearchInput() {
+  clearTimeout(state.searchTimer);
+  state.searchTimer = setTimeout(() => loadBrowse(state.currentPath, true), 250);
+}
+
+function hdrBadgeHtml(hdr) {
+  if (!hdr || !hdr.profile || hdr.profile === "unknown") return "";
+  let cls = "badge-dim";
+  if (hdr.profile === "dv_p7_mel" || hdr.profile === "dv_p7_fel_simple") cls = "badge-purple";
+  else if (hdr.profile === "dv_p7_fel_complex") cls = "badge-err";
+  else if (hdr.profile === "dv_p7_unknown" || hdr.profile === "dv_p7") cls = "badge-warn";
+  else if (hdr.profile === "dv_p8") cls = "badge-cyan";
+  else if (hdr.profile === "dv_p5") cls = "badge-info";
+  else if (hdr.profile === "hdr10plus" || hdr.profile === "hdr10") cls = "badge-dim";
+  let html = `<span class="badge ${cls}" title="${esc(hdr.reason || "")}">${esc(hdr.label)}</span>`;
+  if (hdr.el_backup_exists) {
+    html += `<span class="badge badge-info" title="Companion .dovi Enhancement Layer backup exists">.dovi</span>`;
+  }
+  return html;
+}
+
+function getFolderRollup(dirRel) {
+  const prefix = dirRel + "/";
+  const matches = [];
+  for (const [k, v] of Object.entries(state.scanResults)) {
+    if (k.startsWith(prefix)) matches.push({ path: k, ...v });
+  }
+  if (!matches.length) return null;
+  const hasNonMkv = matches.some(m => m.status === "needs_remux");
+  const hasDoviP7 = matches.some(m => m.hdr && m.hdr.base_profile === "dv_p7");
+  const hasDoviComplex = matches.some(m => m.hdr && m.hdr.profile === "dv_p7_fel_complex");
+  const hasIssue = matches.some(m => m.status !== "clean" && m.status !== "missing_lang");
+  const hasElBackup = matches.some(m => m.hdr && m.hdr.el_backup_exists);
+  const firstHdr = matches.find(m => m.hdr && m.hdr.base_profile === "dv_p7")?.hdr || matches[0].hdr;
+  return { count: matches.length, hasNonMkv, hasDoviP7, hasDoviComplex, hasIssue, hasElBackup, firstHdr };
+}
+
+function entryMatchesFilter(entry, filterVal) {
+  if (filterVal === "all") return true;
+  if (entry.is_dir) {
+    const roll = getFolderRollup(entry.rel_path);
+    if (!roll) return false;
+    if (filterVal === "needs_fix") return roll.hasIssue;
+    if (filterVal === "dovi_p7") return roll.hasDoviP7;
+    if (filterVal === "dovi_complex") return roll.hasDoviComplex;
+    if (filterVal === "non_mkv") return roll.hasNonMkv;
+    return true;
+  }
+  const sr = state.scanResults[entry.rel_path];
+  if (filterVal === "non_mkv") return entry.ext && entry.ext.toLowerCase() !== ".mkv";
+  if (!sr) return false;
+  if (filterVal === "needs_fix") return sr.status !== "clean" && sr.status !== "missing_lang";
+  if (filterVal === "dovi_p7") return !!(sr.hdr && sr.hdr.base_profile === "dv_p7");
+  if (filterVal === "dovi_complex") return !!(sr.hdr && sr.hdr.profile === "dv_p7_fel_complex");
+  return true;
+}
+
+function statusBadgeHtml(entry) {
+  if (entry.is_dir) {
+    const roll = getFolderRollup(entry.rel_path);
+    if (!roll) return "";
+    const parts = [];
+    if (roll.hasIssue) parts.push(`<span class="badge badge-warn">Needs Fix</span>`);
+    else parts.push(`<span class="badge badge-clean">Clean</span>`);
+    if (roll.firstHdr) parts.push(hdrBadgeHtml(roll.firstHdr));
+    return `<div class="badge-stack">${parts.join("")}</div>`;
+  }
+  const sr = state.scanResults[entry.rel_path];
+  let trackBadge = "";
+  let hdrPart = "";
+  if (sr) {
+    if (sr.status === "clean") trackBadge = `<span class="badge badge-clean">Clean</span>`;
+    else if (sr.status === "needs_remux") trackBadge = `<span class="badge badge-warn">Non-MKV (${esc(entry.ext)})</span>`;
+    else if (sr.status === "needs_reorder") trackBadge = `<span class="badge badge-warn">Wrong Default</span>`;
+    else if (sr.status === "needs_flags") trackBadge = `<span class="badge badge-warn">Flags</span>`;
+    else if (sr.status === "needs_dovi") trackBadge = `<span class="badge badge-purple">DoVi Fix</span>`;
+    else if (sr.status === "missing_lang") trackBadge = `<span class="badge badge-err">Missing Lang</span>`;
+    else trackBadge = `<span class="badge badge-dim">${esc(sr.status)}</span>`;
+    hdrPart = hdrBadgeHtml(sr.hdr);
+  } else if (entry.ext && entry.ext.toLowerCase() !== ".mkv") {
+    trackBadge = `<span class="badge badge-warn">${esc(entry.ext.toUpperCase().slice(1))}</span>`;
+  } else {
+    trackBadge = `<span class="badge badge-dim">MKV</span>`;
+  }
+  return `<div class="badge-stack">${trackBadge}${hdrPart}</div>`;
+}
+
+function renderBrowseTable(truncated) {
+  const tbody = document.getElementById("browseBody");
+  const q = document.getElementById("searchInput").value.trim();
+  const filterVal = document.getElementById("filterSel")?.value || "all";
+  const visibleEntries = state.entries.filter(e => entryMatchesFilter(e, filterVal));
+  if (!visibleEntries.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty">${q ? "No matching files found." : (filterVal !== "all" ? "No scanned entries match this filter (click Scan Folder first)." : "Directory is empty.")}</td></tr>`;
+    return;
+  }
+  const activeRel = state.inspected ? state.inspected.rel_path : "";
+  let html = "";
+  if (state.currentPath && !q) {
+    const parent = state.currentPath.split("/").slice(0, -1).join("/");
+    html += `<tr class="item-row" onclick="navigateTo('${esc(parent)}')"><td></td><td colspan="3">📁 ..</td></tr>`;
+  }
+  for (const e of visibleEntries) {
+    const checked = state.selectedPaths.has(e.rel_path) ? "checked" : "";
+    const isSel = !e.is_dir && e.rel_path === activeRel ? " selected" : "";
+    const icon = e.is_dir ? "📁" : (e.ext.toLowerCase() !== ".mkv" ? "🎞" : "🎬");
+    const sub = q ? `<span class="sub-path">${esc(e.rel_path.split("/").slice(0, -1).join("/"))}</span>` : "";
+    const onclick = e.is_dir
+      ? `navigateTo('${esc(e.rel_path)}')`
+      : `inspectFile('${esc(e.rel_path)}')`;
+    html += `
+      <tr class="item-row${isSel}" onclick="${onclick}">
+        <td onclick="event.stopPropagation()">
+          <input type="checkbox" ${checked} onchange="toggleSelectPath('${esc(e.rel_path)}', this.checked)">
+        </td>
+        <td><div class="name-cell"><span>${icon}</span><div>${esc(e.name)}${sub}</div></div></td>
+        <td style="font-family:var(--mono);color:var(--text-dim);white-space:nowrap;">${e.is_dir ? "—" : fmtSize(e.size)}</td>
+        <td>${statusBadgeHtml(e)}</td>
+      </tr>`;
+  }
+  if (truncated) {
+    html += `<tr><td colspan="4" class="empty" style="padding:10px;">Results truncated to first 300 matches — narrow your search.</td></tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function toggleSelectPath(relPath, checked) {
+  if (checked) state.selectedPaths.add(relPath);
+  else state.selectedPaths.delete(relPath);
+  updateSelectionUI();
+}
+
+function toggleSelectAll(checked) {
+  state.selectedPaths.clear();
+  if (checked) state.entries.forEach(e => state.selectedPaths.add(e.rel_path));
+  renderBrowseTable(false);
+  updateSelectionUI();
+}
+
+function updateSelectionUI() {
+  const n = state.selectedPaths.size;
+  document.getElementById("selCount").textContent = n;
+  document.getElementById("autoFixSelBtn").disabled = n === 0;
+}
+
+async function scanCurrentFolder() {
+  const files = state.entries.filter(e => !e.is_dir).map(e => e.rel_path);
+  const dirs = state.entries.filter(e => e.is_dir).map(e => e.rel_path);
+  const targets = files.length ? files : dirs;
+  if (!targets.length) {
+    showToast("No files or folders to scan here.");
+    return;
+  }
+  const btn = document.getElementById("scanBtn");
+  btn.disabled = true;
+  btn.textContent = "Scanning...";
+  try {
+    const lang = document.getElementById("nativeLangSel").value;
+    const res = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths: targets, native_language: lang }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    Object.assign(state.scanResults, data.results || {});
+    renderBrowseTable(false);
+    const count = Object.keys(data.results || {}).length;
+    showToast(`Scanned ${count} video file(s).`);
+  } catch (e) {
+    showToast("Scan failed: " + e.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔍 Scan Folder";
+  }
+}
+
+/* ── Inspector & Editor ── */
+async function inspectFile(relPath, langOverride = "") {
+  const pane = document.getElementById("inspectorPane");
+  pane.classList.remove("hidden");
+  document.getElementById("inspFilename").textContent = "Loading track info...";
+  document.getElementById("inspMeta").textContent = relPath;
+  document.getElementById("audioTracksBody").innerHTML = "";
+  document.getElementById("subTracksBody").innerHTML = "";
+
+  try {
+    const langParam = langOverride ? `&lang=${encodeURIComponent(langOverride)}` : "";
+    const res = await fetch(`/api/inspect?path=${encodeURIComponent(relPath)}${langParam}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    state.inspected = data;
+    state.origAudioOrder = data.audio_tracks.map(t => t.id);
+    state.origSubOrder = data.subtitle_tracks.map(t => t.id);
+    state.editAudio = data.audio_tracks.map(t => ({ ...t, keep: true }));
+    state.editSubs = data.subtitle_tracks.map(t => ({ ...t, keep: true }));
+    state.subsExpanded = false;
+    document.getElementById("subsSection").style.display = "none";
+    document.getElementById("subsToggleIcon").textContent = "▸";
+
+    // Sync target dropdown if backend suggested one
+    if (data.suggested_lang && !langOverride) {
+      const sel = document.getElementById("nativeLangSel");
+      if ([...sel.options].some(o => o.value === data.suggested_lang)) {
+        sel.value = data.suggested_lang;
+      }
+    }
+
+    // Also update scan badge cache for this file
+    state.scanResults[data.rel_path] = {
+      status: data.status,
+      issues: data.issues,
+      audio_count: data.audio_tracks.length,
+      sub_count: data.subtitle_tracks.length,
+      hdr: data.hdr,
+    };
+
+    const cdSel = document.getElementById("customDoviAction");
+    if (cdSel) cdSel.value = "keep";
+    const cbEl = document.getElementById("customElBackup");
+    if (cbEl) cbEl.checked = false;
+
+    renderInspector();
+    renderBrowseTable(false);
+  } catch (e) {
+    showToast("Inspect failed: " + e.message, true);
+    document.getElementById("inspFilename").textContent = "Error loading file";
+    document.getElementById("inspDiag").className = "diag-banner diag-err";
+    document.getElementById("inspDiag").textContent = e.message;
+  }
+}
+
+function reloadInspector() {
+  if (state.inspected) inspectFile(state.inspected.rel_path);
+}
+
+function closeInspector() {
+  state.inspected = null;
+  document.getElementById("inspectorPane").classList.add("hidden");
+  const player = document.getElementById("samplePlayer");
+  player.pause();
+  player.removeAttribute("src");
+  document.getElementById("sampleLabel").textContent = "";
+  renderBrowseTable(false);
+}
+
+function renderInspector() {
+  const d = state.inspected;
+  if (!d) return;
+  document.getElementById("inspFilename").textContent = d.name;
+  document.getElementById("inspMeta").innerHTML =
+    `<span>${esc(d.container || d.ext)}</span>` +
+    `<span>${fmtSize(d.size)}</span>` +
+    `<span>${fmtDur(d.duration)}</span>` +
+    `<span>${esc(d.rel_path)}</span>`;
+
+  const hintEl = document.getElementById("inspHint");
+  if (d.nfo_foreign_hint) {
+    hintEl.style.display = "block";
+    hintEl.textContent = `NFO Hint: ${d.nfo_foreign_hint} (suggested native: ${d.suggested_lang})`;
+  } else {
+    hintEl.style.display = "none";
+  }
+
+  const diagEl = document.getElementById("inspDiag");
+  if (d.status === "clean") {
+    diagEl.className = "diag-banner diag-clean";
+    diagEl.innerHTML = `<strong>✓ All tracks clean</strong> (native: ${esc(d.active_lang)})`;
+  } else {
+    diagEl.className = d.status === "missing_lang" ? "diag-banner diag-err" : "diag-banner diag-warn";
+    diagEl.innerHTML = d.issues.map(i => `<div>• ${esc(i)}</div>`).join("");
+  }
+
+  renderDoviCard();
+  renderAudioTracks();
+  renderSubTracks();
+  updateSaveModePreview();
+}
+
+function renderDoviCard() {
+  const d = state.inspected;
+  if (!d) return;
+  const h = d.hdr || {};
+  const badge = document.getElementById("doviHdrBadge");
+  let cls = "badge-dim";
+  if (h.profile === "dv_p7_mel" || h.profile === "dv_p7_fel_simple") cls = "badge-purple";
+  else if (h.profile === "dv_p7_fel_complex") cls = "badge-err";
+  else if (h.profile === "dv_p7_unknown" || h.profile === "dv_p7") cls = "badge-warn";
+  else if (h.profile === "dv_p8") cls = "badge-cyan";
+  else if (h.profile === "dv_p5") cls = "badge-info";
+  badge.className = "badge " + cls;
+  badge.textContent = h.label || "Unknown";
+
+  document.getElementById("doviDeepBadge").style.display = h.deep_inspected ? "inline-flex" : "none";
+  const bakBadge = document.getElementById("doviBackupBadge");
+  if (h.el_backup_exists) {
+    bakBadge.style.display = "inline-flex";
+    bakBadge.textContent = `.dovi EL Backup (${fmtSize(h.el_backup_size)})`;
+  } else {
+    bakBadge.style.display = "none";
+  }
+
+  const isP7 = h.base_profile === "dv_p7";
+  document.getElementById("btnDoviInspect").style.display = isP7 ? "inline-flex" : "none";
+  document.getElementById("btnDoviBackup").style.display = (isP7 && !h.el_backup_exists && d.ext === ".mkv") ? "inline-flex" : "none";
+  document.getElementById("btnDoviRestore").style.display = h.el_backup_exists ? "inline-flex" : "none";
+
+  const metaParts = [];
+  if (h.resolution) metaParts.push(`<span>${esc(h.resolution)}</span>`);
+  if (h.fps) metaParts.push(`<span>${esc(h.fps)} fps</span>`);
+  if (h.frame_count) metaParts.push(`<span>${h.frame_count.toLocaleString()} frames</span>`);
+  if (h.bl_peak) metaParts.push(`<span>BL MaxCLL: ${h.bl_peak} nits${h.bl_peak_default ? " (default)" : ""}</span>`);
+  if (h.peak_l1_nits) metaParts.push(`<span>Peak L1: ${h.peak_l1_nits} nits</span>`);
+  document.getElementById("doviMetaRow").innerHTML = metaParts.join("");
+
+  const reasonEl = document.getElementById("doviReason");
+  reasonEl.textContent = h.reason || (h.base_profile === "dv_p8" ? "Single-layer Profile 8.1 — compatible with Apple TV / Shield / Jellyfin." : "");
+
+  const cdSel = document.getElementById("customDoviAction");
+  cdSel.querySelector('option[value="p81"]').disabled = !isP7;
+  cdSel.querySelector('option[value="hdr10"]').disabled = !(isP7 || h.base_profile === "dv_p8" || h.base_profile === "dv_p5");
+  onCustomDoviChange();
+}
+
+function onCustomDoviChange() {
+  const d = state.inspected;
+  const h = (d && d.hdr) || {};
+  const action = document.getElementById("customDoviAction").value;
+  const elWrap = document.getElementById("customElBackupWrap");
+  const warn = document.getElementById("doviWarnText");
+  elWrap.style.display = (action !== "keep" && h.base_profile === "dv_p7" && d.ext === ".mkv" && !h.el_backup_exists) ? "inline-flex" : "none";
+  if (action !== "keep" && h.profile === "dv_p7_fel_complex") {
+    warn.style.display = "block";
+    warn.textContent = "⚠ Warning: Complex FEL detected — converting discards active brightness expansion. Consider saving a .dovi EL backup.";
+  } else {
+    warn.style.display = "none";
+  }
+  updateSaveModePreview();
+}
+
+async function runDoviJob(mode) {
+  if (!state.inspected) return;
+  try {
+    const res = await fetch("/api/jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode, path: state.inspected.rel_path }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    showToast(`Queued ${mode} for ${state.inspected.name}`);
+    pollJobs();
+  } catch (e) {
+    showToast("Failed to queue DoVi job: " + e.message, true);
+  }
+}
+
+function confirmDoviRestore() {
+  if (!state.inspected) return;
+  if (!confirm(`Restore ${state.inspected.name} back to Dolby Vision Profile 7 using its .dovi EL backup?`)) return;
+  runDoviJob("dovi_restore");
+}
+
+function langSelectHtml(val, onchangeExpr) {
+  const cur = String(val || "und").toLowerCase();
+  let found = false;
+  let html = `<select onchange="${onchangeExpr}">`;
+  for (const [code, label] of LANG_OPTIONS) {
+    const sel = code === cur ? "selected" : "";
+    if (sel) found = true;
+    html += `<option value="${code}" ${sel}>${label}</option>`;
+  }
+  if (!found && cur) {
+    html += `<option value="${esc(cur)}" selected>${esc(cur)}</option>`;
+  }
+  html += `</select>`;
+  return html;
+}
+
+function renderAudioTracks() {
+  document.getElementById("audioCount").textContent = state.editAudio.length;
+  const tbody = document.getElementById("audioTracksBody");
+  if (!state.editAudio.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="empty" style="padding:10px;">No audio tracks.</td></tr>`;
+    return;
+  }
+  let html = "";
+  state.editAudio.forEach((t, i) => {
+    const dropped = t.keep ? "" : " class='dropped'";
+    const pidText = t.pid ? ` PID 0x${t.pid.toString(16)}` : "";
+    const chText = t.channels ? ` ${t.channels}ch` : "";
+    html += `
+      <tr${dropped}>
+        <td>
+          <div class="row-controls">
+            <button class="btn btn-icon" ${i === 0 ? "disabled" : ""} title="Move up" onclick="moveAudio(${i}, -1)">↑</button>
+            <button class="btn btn-icon" ${i === state.editAudio.length - 1 ? "disabled" : ""} title="Move down" onclick="moveAudio(${i}, 1)">↓</button>
+            <button class="btn btn-icon" title="Make #1 Default" onclick="makeAudioFirst(${i})">★</button>
+          </div>
+        </td>
+        <td class="chk-center"><input type="checkbox" ${t.keep ? "checked" : ""} onchange="setAudioField(${i}, 'keep', this.checked)"></td>
+        <td class="track-info">
+          <strong>#${i + 1}</strong> (ID ${t.id})<br>
+          ${esc(t.codec)}${chText}${pidText}
+        </td>
+        <td class="chk-center">
+          <button class="btn btn-sm" title="Play 10s sample from original stream #${t.orig_audio_index}" onclick="playSample(${t.orig_audio_index}, ${i})">▶</button>
+        </td>
+        <td>${langSelectHtml(t.language, `setAudioField(${i}, 'language', this.value)`)}</td>
+        <td><input type="text" value="${esc(t.name)}" placeholder="Track name" oninput="setAudioField(${i}, 'name', this.value, false)"></td>
+        <td class="chk-center"><input type="checkbox" ${t.default ? "checked" : ""} onchange="setAudioField(${i}, 'default', this.checked)"></td>
+        <td class="chk-center"><input type="checkbox" ${t.forced ? "checked" : ""} onchange="setAudioField(${i}, 'forced', this.checked)"></td>
+        <td class="chk-center"><input type="checkbox" ${t.commentary ? "checked" : ""} onchange="setAudioField(${i}, 'commentary', this.checked)"></td>
+      </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+function renderSubTracks() {
+  document.getElementById("subCount").textContent = state.editSubs.length;
+  const tbody = document.getElementById("subTracksBody");
+  if (!state.editSubs.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty" style="padding:10px;">No subtitle tracks.</td></tr>`;
+    return;
+  }
+  let html = "";
+  state.editSubs.forEach((t, i) => {
+    const dropped = t.keep ? "" : " class='dropped'";
+    html += `
+      <tr${dropped}>
+        <td>
+          <div class="row-controls">
+            <button class="btn btn-icon" ${i === 0 ? "disabled" : ""} onclick="moveSub(${i}, -1)">↑</button>
+            <button class="btn btn-icon" ${i === state.editSubs.length - 1 ? "disabled" : ""} onclick="moveSub(${i}, 1)">↓</button>
+          </div>
+        </td>
+        <td class="chk-center"><input type="checkbox" ${t.keep ? "checked" : ""} onchange="setSubField(${i}, 'keep', this.checked)"></td>
+        <td class="track-info"><strong>#${i + 1}</strong> (ID ${t.id})<br>${esc(t.codec)}</td>
+        <td>${langSelectHtml(t.language, `setSubField(${i}, 'language', this.value)`)}</td>
+        <td><input type="text" value="${esc(t.name)}" placeholder="Track name" oninput="setSubField(${i}, 'name', this.value, false)"></td>
+        <td class="chk-center"><input type="checkbox" ${t.default ? "checked" : ""} onchange="setSubField(${i}, 'default', this.checked)"></td>
+        <td class="chk-center"><input type="checkbox" ${t.forced ? "checked" : ""} onchange="setSubField(${i}, 'forced', this.checked)"></td>
+      </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+function toggleSubs() {
+  state.subsExpanded = !state.subsExpanded;
+  document.getElementById("subsSection").style.display = state.subsExpanded ? "block" : "none";
+  document.getElementById("subsToggleIcon").textContent = state.subsExpanded ? "▾" : "▸";
+}
+
+function setAudioField(idx, field, val, rerender = true) {
+  state.editAudio[idx][field] = val;
+  if (rerender) renderAudioTracks();
+  updateSaveModePreview();
+}
+
+function setSubField(idx, field, val, rerender = true) {
+  state.editSubs[idx][field] = val;
+  if (rerender) renderSubTracks();
+  updateSaveModePreview();
+}
+
+function moveAudio(idx, delta) {
+  const j = idx + delta;
+  if (j < 0 || j >= state.editAudio.length) return;
+  [state.editAudio[idx], state.editAudio[j]] = [state.editAudio[j], state.editAudio[idx]];
+  renderAudioTracks();
+  updateSaveModePreview();
+}
+
+function moveSub(idx, delta) {
+  const j = idx + delta;
+  if (j < 0 || j >= state.editSubs.length) return;
+  [state.editSubs[idx], state.editSubs[j]] = [state.editSubs[j], state.editSubs[idx]];
+  renderSubTracks();
+  updateSaveModePreview();
+}
+
+function makeAudioFirst(idx) {
+  const [item] = state.editAudio.splice(idx, 1);
+  item.keep = true;
+  item.default = true;
+  item.forced = false;
+  state.editAudio.forEach(t => { t.default = false; t.forced = false; });
+  state.editAudio.unshift(item);
+  renderAudioTracks();
+  updateSaveModePreview();
+}
+
+function autoSortEditorAudio() {
+  const target = canonLang(document.getElementById("nativeLangSel").value || "eng");
+  const native = state.editAudio.filter(t => t.keep && canonLang(t.language) === target);
+  const others = state.editAudio.filter(t => !t.keep || canonLang(t.language) !== target);
+  if (!native.length) {
+    showToast(`No kept audio tracks tagged '${target}'. Tag them first!`, true);
+    return;
+  }
+  native.sort((a, b) => {
+    const sa = isSecondary(a) ? 1 : 0;
+    const sb = isSecondary(b) ? 1 : 0;
+    if (sa !== sb) return sa - sb;
+    if ((b.channels || 0) !== (a.channels || 0)) return (b.channels || 0) - (a.channels || 0);
+    const ta = codecTier(a.codec), tb = codecTier(b.codec);
+    if (tb !== ta) return tb - ta;
+    if ((b.bps || 0) !== (a.bps || 0)) return (b.bps || 0) - (a.bps || 0);
+    return a.id - b.id;
+  });
+  state.editAudio = [...native, ...others];
+  state.editAudio.forEach((t, i) => {
+    t.default = (i === 0);
+    t.forced = false;
+  });
+  renderAudioTracks();
+  updateSaveModePreview();
+  showToast(`Preview: moved best '${target}' track to #1 default. Click Apply to save.`);
+}
+
+function clearAllSubFlags() {
+  state.editSubs.forEach(t => { t.default = false; t.forced = false; });
+  renderSubTracks();
+  updateSaveModePreview();
+  showToast("Cleared all subtitle default/forced flags in editor preview.");
+}
+
+function isFastPropedit() {
+  const d = state.inspected;
+  if (!d || d.ext.toLowerCase() !== ".mkv") return false;
+  const doviAction = document.getElementById("customDoviAction")?.value || "keep";
+  if (doviAction !== "keep") return false;
+  if (state.editAudio.some(t => !t.keep) || state.editSubs.some(t => !t.keep)) return false;
+  const curA = state.editAudio.map(t => t.id);
+  const curS = state.editSubs.map(t => t.id);
+  if (curA.length !== state.origAudioOrder.length || curS.length !== state.origSubOrder.length) return false;
+  for (let i = 0; i < curA.length; i++) if (curA[i] !== state.origAudioOrder[i]) return false;
+  for (let i = 0; i < curS.length; i++) if (curS[i] !== state.origSubOrder[i]) return false;
+  return true;
+}
+
+function updateSaveModePreview() {
+  const badge = document.getElementById("saveModeBadge");
+  const doviAction = document.getElementById("customDoviAction")?.value || "keep";
+  if (doviAction !== "keep") {
+    badge.className = "badge badge-purple";
+    badge.textContent = "DoVi Video Conversion + Lossless SSD Mux";
+  } else if (isFastPropedit()) {
+    badge.className = "badge badge-clean";
+    badge.textContent = "Instant In-Place Edit (<1s via mkvpropedit)";
+  } else {
+    badge.className = "badge badge-warn";
+    badge.textContent = "Lossless SSD Remux to MKV (via mkvmerge)";
+  }
+}
+
+/* ── Audio Sample Auditioning ── */
+function setSampleTs(ts) {
+  document.getElementById("sampleTsInput").value = ts;
+}
+
+function playSample(origAudioIndex, rowIndex) {
+  if (!state.inspected) return;
+  const startSec = parseTsToSeconds(document.getElementById("sampleTsInput").value);
+  const url = `/api/audio-sample?path=${encodeURIComponent(state.inspected.rel_path)}&audio_index=${origAudioIndex}&start=${startSec}`;
+  const player = document.getElementById("samplePlayer");
+  player.src = url;
+  player.play().catch(() => {});
+  const t = state.editAudio[rowIndex];
+  document.getElementById("sampleLabel").textContent =
+    `Playing row #${rowIndex + 1} (orig stream ${origAudioIndex}) @ ${document.getElementById("sampleTsInput").value}` +
+    (t ? ` — ${t.codec}` : "");
+}
+
+/* ── Enqueue Jobs ── */
+async function autoFixSelected() {
+  const paths = [...state.selectedPaths];
+  if (!paths.length) return;
+  const lang = document.getElementById("nativeLangSel").value;
+  const doviMode = document.getElementById("doviModeSel").value;
+  try {
+    const res = await fetch("/api/jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "auto", paths, native_language: lang, dovi_mode: doviMode }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    showToast(`Queued ${(data.queued || []).length} auto-fix job(s) (${lang}, DoVi: ${doviMode}).`);
+    state.selectedPaths.clear();
+    document.getElementById("selectAllChk").checked = false;
+    updateSelectionUI();
+    renderBrowseTable(false);
+    pollJobs();
+  } catch (e) {
+    showToast("Failed to queue jobs: " + e.message, true);
+  }
+}
+
+async function autoFixCurrentFile() {
+  if (!state.inspected) return;
+  const lang = document.getElementById("nativeLangSel").value;
+  const doviMode = document.getElementById("doviModeSel").value;
+  try {
+    const res = await fetch("/api/jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "auto", paths: [state.inspected.rel_path], native_language: lang, dovi_mode: doviMode }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    showToast(`Queued auto-fix for ${state.inspected.name}`);
+    pollJobs();
+  } catch (e) {
+    showToast("Failed to queue job: " + e.message, true);
+  }
+}
+
+async function applyCustomChanges() {
+  if (!state.inspected) return;
+  if (state.editAudio.length > 0 && !state.editAudio.some(t => t.keep)) {
+    showToast("You must keep at least 1 audio track.", true);
+    return;
+  }
+  const doviAction = document.getElementById("customDoviAction")?.value || "keep";
+  const elBackup = !!document.getElementById("customElBackup")?.checked;
+  const payload = {
+    mode: "custom",
+    path: state.inspected.rel_path,
+    dovi_action: doviAction,
+    el_backup: elBackup,
+    audio_tracks: state.editAudio.map(t => ({
+      id: t.id,
+      keep: !!t.keep,
+      language: String(t.language || "und").trim().toLowerCase(),
+      name: String(t.name || ""),
+      default: !!t.default,
+      forced: !!t.forced,
+      commentary: !!t.commentary,
+    })),
+    subtitle_tracks: state.editSubs.map(t => ({
+      id: t.id,
+      keep: !!t.keep,
+      language: String(t.language || "und").trim().toLowerCase(),
+      name: String(t.name || ""),
+      default: !!t.default,
+      forced: !!t.forced,
+    })),
+  };
+  try {
+    const res = await fetch("/api/jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    showToast(`Queued custom fix for ${state.inspected.name}`);
+    pollJobs();
+  } catch (e) {
+    showToast("Failed to apply changes: " + e.message, true);
+  }
+}
+
+async function cancelJob(id) {
+  try {
+    const res = await fetch("/api/jobs/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    showToast("Job cancelled.");
+    pollJobs();
+  } catch (e) {
+    showToast("Cancel failed: " + e.message, true);
+  }
+}
+
+/* ── Jobs Polling ── */
+async function pollJobs() {
+  clearTimeout(state.pollTimer);
+  let busy = false;
+  try {
+    const res = await fetch("/api/jobs");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    state.lastJobsData = data;
+
+    const active = data.active;
+    const pending = data.pending || [];
+    const history = data.history || [];
+    busy = !!active || pending.length > 0 || !!data.import_active;
+
+    // Detect completion of active job to auto-refresh browser & inspector
+    if (state.lastActiveJobId && (!active || active.id !== state.lastActiveJobId)) {
+      const doneJob = history.find(j => j.id === state.lastActiveJobId);
+      if (doneJob) {
+        if (doneJob.status === "completed") {
+          showToast(`Finished: ${doneJob.summary || doneJob.name}`);
+        } else if (doneJob.status === "failed") {
+          showToast(`Job failed: ${doneJob.error || doneJob.name}`, true);
+        }
+        // Refresh listing
+        delete state.scanResults[doneJob.rel_path];
+        loadBrowse(state.currentPath, true);
+        if (state.inspected && state.inspected.rel_path === doneJob.rel_path && doneJob.status !== "failed") {
+          const newPath = doneJob.output_rel_path || doneJob.rel_path;
+          inspectFile(newPath);
+        }
+      }
+    }
+    state.lastActiveJobId = active ? active.id : null;
+    state.lastActiveJobPath = active ? active.rel_path : null;
+
+    // Update top status pill & count
+    const qTotal = (active ? 1 : 0) + pending.length;
+    document.getElementById("jobsCount").textContent = qTotal;
+    const pill = document.getElementById("statusPill");
+    const statusText = document.getElementById("statusText");
+    const miniBar = document.getElementById("statusMiniBar");
+    const miniFill = document.getElementById("statusMiniFill");
+    const banner = document.getElementById("jobBanner");
+
+    if (active) {
+      pill.className = "status-pill busy";
+      statusText.textContent = `${active.stage || "Working"} ${active.progress || 0}%`;
+      miniBar.style.display = "block";
+      miniFill.style.width = `${active.progress || 0}%`;
+
+      banner.classList.add("show");
+      document.getElementById("bannerBadge").textContent = active.mode.toUpperCase();
+      document.getElementById("bannerText").textContent = `${active.name} — ${active.stage || "Working..."}`;
+      document.getElementById("bannerBar").style.width = `${active.progress || 0}%`;
+      document.getElementById("bannerPct").textContent = `${active.progress || 0}%`;
+    } else if (data.import_active) {
+      pill.className = "status-pill busy";
+      statusText.textContent = "Sonarr/Radarr import running";
+      miniBar.style.display = "none";
+      banner.classList.remove("show");
+    } else {
+      pill.className = "status-pill";
+      statusText.textContent = pending.length ? `${pending.length} queued` : "Idle";
+      miniBar.style.display = "none";
+      banner.classList.remove("show");
+    }
+
+    renderJobsView(data);
+  } catch (e) {
+    // silent retry
+  } finally {
+    state.pollTimer = setTimeout(pollJobs, busy ? 1500 : 5000);
+  }
+}
+
+function renderJobsView(data) {
+  const activeBox = document.getElementById("activeJobBox");
+  const pendingBox = document.getElementById("pendingJobsBox");
+  const historyBox = document.getElementById("historyJobsBox");
+
+  if (data.active) {
+    const j = data.active;
+    activeBox.className = "";
+    activeBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div><strong>${esc(j.name)}</strong> <span class="badge badge-info">${esc(j.mode)}</span></div>
+        <div style="font-family:var(--mono);color:var(--text-dim);font-size:12px;">${j.elapsed_s ? j.elapsed_s.toFixed(1) + "s" : "0.0s"}</div>
+      </div>
+      <div style="margin-top:4px;color:var(--text-dim);font-size:12px;">${esc(j.stage || "Working...")}</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${j.progress || 0}%"></div></div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text-dim);">${esc(j.rel_path)} — ${j.progress || 0}%</div>
+    `;
+  } else {
+    activeBox.className = "empty";
+    activeBox.textContent = data.import_active
+      ? "Waiting for active Sonarr/Radarr /import to complete..."
+      : "No active job running.";
+  }
+
+  const pending = data.pending || [];
+  document.getElementById("pendingCount").textContent = pending.length;
+  if (!pending.length) {
+    pendingBox.className = "empty";
+    pendingBox.textContent = "Queue is empty.";
+  } else {
+    pendingBox.className = "";
+    pendingBox.innerHTML = `<table><thead><tr><th>File</th><th>Mode</th><th>Language</th><th style="width:80px;"></th></tr></thead><tbody>` +
+      pending.map(j => `
+        <tr>
+          <td><strong>${esc(j.name)}</strong><span class="sub-path">${esc(j.rel_path)}</span></td>
+          <td><span class="badge badge-dim">${esc(j.mode)}</span></td>
+          <td style="font-family:var(--mono);">${esc(j.native_language || "—")}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="cancelJob('${esc(j.id)}')">Cancel</button></td>
+        </tr>`).join("") +
+      `</tbody></table>`;
+  }
+
+  const history = data.history || [];
+  if (!history.length) {
+    historyBox.className = "empty";
+    historyBox.textContent = "No completed jobs yet.";
+  } else {
+    historyBox.className = "";
+    historyBox.innerHTML = `<table><thead><tr><th>Status</th><th>File / Output</th><th>Summary</th><th>Time</th></tr></thead><tbody>` +
+      history.map(j => {
+        const cls = j.status === "completed" ? "badge-clean"
+          : j.status === "skipped_clean" ? "badge-info"
+          : j.status === "cancelled" ? "badge-dim"
+          : "badge-err";
+        const outSub = j.output_rel_path && j.output_rel_path !== j.rel_path
+          ? `<span class="sub-path">→ ${esc(j.output_rel_path)}</span>`
+          : `<span class="sub-path">${esc(j.rel_path)}</span>`;
+        return `
+          <tr>
+            <td><span class="badge ${cls}">${esc(j.status)}</span></td>
+            <td><strong>${esc(j.name)}</strong>${outSub}</td>
+            <td>${esc(j.error || j.summary || "")}</td>
+            <td style="font-family:var(--mono);white-space:nowrap;">${j.elapsed_s ? j.elapsed_s.toFixed(1) + "s" : "—"}</td>
+          </tr>`;
+      }).join("") +
+      `</tbody></table>`;
+  }
+}
+
+/* ── Logs ── */
+async function loadLogs() {
+  try {
+    const res = await fetch("/api/logs?lines=150");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    document.getElementById("logPathLabel").textContent = data.path || "arr-import-fix-tracks.log";
+    const box = document.getElementById("logBox");
+    box.textContent = (data.lines || []).join("\n") || "(log is empty)";
+    box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    document.getElementById("logBox").textContent = "Failed to load logs: " + e.message;
+  }
+}
+
+// Init
+const brandHostEl = document.getElementById("brandHost");
+if (brandHostEl) brandHostEl.textContent = window.location.host || "localhost:9876";
+loadBrowse("");
+pollJobs();
+</script>
+</body>
+</html>
